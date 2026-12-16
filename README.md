@@ -1,0 +1,267 @@
+# Chill AI 🦎
+
+Din egen AI-kodagent – helt lokal, fristående och tillgänglig **överallt** via kommandot `chill`.
+Den **tänker** först (planerar) och **kodar** sedan i full autopilot med verktyg.
+
+## Första gången (eller på en ny dator)
+
+1. Dubbelklicka på **`SETUP.cmd`** – den kontrollerar Node.js och Ollama, skapar modellerna, konfigurationen och `chill`-kommandot.
+2. Öppna en ny terminal och kör `chill`.
+
+Krav finns i **`REQUIREMENTS.md`**. Inga npm-paket behövs – appen använder bara Nodes inbyggda moduler.
+
+## Var saker ligger
+
+| Sak | Plats |
+| --- | --- |
+| Programmet | `I:\ChillAI` |
+| Global konfiguration | `C:\Users\Genc\.chill\config.json` |
+| Sessioner | `C:\Users\Genc\.chill\sessions` |
+| Träningsdata | `C:\Users\Genc\.chill\training\runs.jsonl` |
+| Kommandot `chill` | `C:\Users\Genc\bin\chill.cmd` (finns i din PATH) |
+
+Öppna en **ny** terminal (så att PATH läses om) och kör sedan `chill` var som helst – den använder den mapp du står i.
+
+## Använda
+
+```powershell
+chill "bygg en todo-app i html"   # en uppgift i full autopilot
+chill                            # interaktivt läge
+chill web                        # chatta i webbläsaren (http://127.0.0.1:4646)
+chill sessions                   # lista sparade sessioner
+chill --resume <id> "fortsätt"   # fortsätt ett tidigare arbete
+chill --check                    # visa att Ollama och modellerna finns
+chill --plan-only "uppgift"      # visa bara planen
+chill --safe "uppgift"           # fråga före varje verktygssteg
+chill --dir <mapp> "uppgift"     # arbeta i en annan mapp
+chill --max-steps 40 "..."       # tillåt fler steg
+```
+
+## Online-läge (valfritt)
+
+Ingen online-AI är helt oändlig, men det finns rejäla gratisnivåer. Chill AI kan köra mot vilken
+OpenAI-kompatibel tjänst som helst:
+
+- **OpenRouter** – modeller med `:free`-suffix kostar 0 (rate-limits gäller) · https://openrouter.ai
+- **Google Gemini** – gratisnivå för Flash-modellerna · https://ai.google.dev
+- **Groq / Mistral** – gratisplaner med snabba modeller
+
+Sätt upp det i `~\.chill\config.json`:
+
+```jsonc
+"online": {
+  "enabled": true,
+  "baseURL": "https://openrouter.ai/api/v1",
+  "apiKeyEnv": "OPENROUTER_API_KEY",   // läses från miljövariabeln
+  "model": "meta/muse-ember-1.1:free"  // valfri modell id, gärna en :free
+}
+```
+
+Exempel med Gemini (OpenAI-kompatibel endpoint): `baseURL` =
+`https://generativelanguage.googleapis.com/v1beta/openai/`, `apiKeyEnv` = `GEMINI_API_KEY`,
+`model` = `gemini-3.5-flash-lite`.
+
+```powershell
+chill --online "uppgift"      # använd online-API:t
+chill --local "uppgift"       # tvinga lokal Ollama
+chill --online --check       # visa online-status
+```
+
+Kolla vilka modeller som är gratis just nu på leverantörens modelsida (t.ex. OpenRouter filtrerat
+på pris 0). Nyckeln kan också läggas direkt som `"apiKey"` i konfigurationen – men miljövariabel
+är säkrare.
+
+Färdiga leverantörsmallar (`chill providers` visar alla):
+
+```powershell
+chill --provider openrouter --online-model "meta/muse-ember-1.1:free" "uppgift"
+chill --provider huggingface --online-model "Qwen/Qwen2.5-Coder-32B-Instruct" "uppgift"
+chill --provider gemini --online-model "gemini-3.5-flash-lite" "uppgift"
+chill --provider lmstudio --online-model "min-lokala-modell" "uppgift"
+```
+
+| Leverantör | baseURL | nyckel |
+| --- | --- | --- |
+| openrouter | https://openrouter.ai/api/v1 | `OPENROUTER_API_KEY` |
+| huggingface | https://router.huggingface.co/v1 | `HF_TOKEN` |
+| gemini | https://generativelanguage.googleapis.com/v1beta/openai/ | `GEMINI_API_KEY` |
+| groq | https://api.groq.com/openai/v1 | `GROQ_API_KEY` |
+| mistral | https://api.mistral.ai/v1 | `MISTRAL_API_KEY` |
+| openai | https://api.openai.com/v1 | `OPENAI_API_KEY` |
+| deepseek | https://api.deepseek.com/v1 | `DEEPSEEK_API_KEY` |
+| xai | https://api.x.ai/v1 | `XAI_API_KEY` |
+| together | https://api.together.xyz/v1 | `TOGETHER_API_KEY` |
+| cerebras | https://api.cerebras.ai/v1 | `CEREBRAS_API_KEY` |
+| lmstudio | http://127.0.0.1:1234/v1 | `LMSTUDIO_API_KEY` |
+| vllm | http://127.0.0.1:8000/v1 | `VLLM_API_KEY` |
+
+Egen baseURL/nyckel? Ange `online.baseURL` och `online.apiKeyEnv` själv – de vinner över mallen.
+
+### Flera egna nycklar – rotation när kvoten tar slut
+
+Har du flera egna nycklar kan Chill AI byta automatiskt när en tar slut:
+
+```jsonc
+"online": { "apiKeys": ["{env:OPENROUTER_KEY_1}", "{env:OPENROUTER_KEY_2}"], "model": "…" }
+```
+
+Vid HTTP **429** (kvot), **402** (betalning) eller **401** (ogiltig nyckel) byts nyckeln och
+körningen fortsätter. `chill keys` visar de konfigurerade nycklarna (maskerade).
+
+Använd bara nycklar du själv äger. Att samla in och använda andras nycklar är stöld av inloggningsuppgifter.
+
+## Frågor går till tänkaren – inte till dig
+
+Under en körning ställer Chill AI aldrig frågor till användaren. När agenten behöver ett beslut
+(`{"action":"ask", ...}`) skickas frågan till `chill-ai:thinker`, som svarar med ett konkret beslut
+och körningen fortsätter automatiskt. Svaret **streamas** fram live: `? frågar tänkaren: …` följt av `→ …`.
+
+## Stoppknapp och tråd
+
+- **Ctrl+C** under en körning är stoppknappen: den avbryter modellen och går tillbaka till
+  prompten i stället för att stänga appen. I webbläsaren (`chill web`) finns en **Stopp**-knapp.
+- Efter en avslutad uppgift stängs inget: kör du `chill "…"` i en terminal hamnar du kvar i
+  prompten, och `/fortsätt <uppgift>` bygger vidare på resultatet med samma trådkontext.
+  I webbläsaren ligger chatten kvar och du kan fortsätta skriva.
+
+## Automatisk uppstyckning
+
+Uppgifterna anpassas efter modellens storlek: planeraren tvingas göra **små mikrosteg** (ett
+verktygsanrop per steg), och när en körning når max antal steg fortsätter Chill AI automatiskt i en
+**ny etapp** med färsk, kompakt kontext (`maxContinuations`, standard 2). Modellen behöver aldrig
+hålla hela historiken i huvudet – varje etapp får en kort lägesbild: vad som gjorts och vad som återstår.
+
+## Lär sig själv
+
+När en körning misslyckas destillerar Chill AI korta lärdomar av felen och sparar dem i
+`~\.chill\lessons.md`. Nästa körning läser in dem automatiskt – så samma misstag inte upprepas.
+Se vad den lärt sig med `chill lessons`. Stäng av med `"autoLearn": false`.
+
+Dessutom blockeras identiska kommandon som redan misslyckats två gånger (med felet skickat
+tillbaka till modellen), så den inte fastnar i en loop.
+
+## Sub-agenter
+
+Stora uppgifter delas upp på ett team: agenten startar flera hjälpagenter **parallellt** med
+`{"action":"tool","tool":"subagent","args":{"tasks":["…","…"]}}`. Varje sub-agent har egen kontext
+och egna verktygssteg, och lämnar tillbaka en sammanfattning till huvudagenten.
+
+- `maxParallelSubAgents` (standard 4) – hur många som körs samtidigt
+- `subAgentMaxSteps` (standard 8) – max steg per sub-agent
+
+Sub-agenter kan inte starta nya sub-agenter (inget oändligt djup).
+
+## Verktyg
+
+| Verktyg | Gör |
+| --- | --- |
+| `list_dir`, `read_file`, `search` | Utforska filer |
+| `write_file`, `edit_file`, `apply_patch` | Skriva och ändra kod (apply_patch tar unified diff) |
+| `run` | Köra kommando i PowerShell |
+| `git` | `git { "args": ["status","--short"] }` m.fl. |
+| `web_fetch` | Hämta en webbsida som text |
+| `remember` | Spara en anteckning i projektets `CHILL.md` |
+| `open` | Öppna program, filer eller URL:er |
+| `windows`, `focus` | Lista och aktivera fönster |
+| `send_keys`, `click` | Skriva tangenter och klicka på skärmen |
+| `screenshot` | Ta en skärmbild (PNG) |
+| `clipboard` | Läs/skriv urklipp |
+| `file_info` | Metadata om filer (storlek, typ, bilddimensioner) |
+| `view_image` | Skicka en bild (PNG/JPG) till modellen för analys och bedömning |
+
+Allt är begränsat till arbetskatalogen.
+
+**Datorstyrning:** med `open`, `windows`, `focus`, `send_keys`, `click`, `screenshot` och `clipboard`
+kan Chill AI styra datorn som en vanlig agent – t.ex. *"öppna notepad och skriv en todo-lista"*,
+*"ta en skärmbild"* eller *"fokusera Chrome-fönstret och tryck Enter"*. I `--safe`-läge frågar den
+före varje sådant steg.
+
+**Bilder och filer:** `chill-ai:thinker` har inbyggd vision. Med `view_image` tittar Chill AI på
+PNG/JPG och kan bedöma innehåll och kvalitet (*"analysera skärmbilden och säg vad som är fel"*),
+och `file_info` ger metadata för alla filtyper.
+
+**Projektminne:** om `CHILL.md` finns i mappen läses den in vid varje körning, och `remember`
+lägger till bestående anteckningar där.
+
+**Säkerhetsspärr:** i autopilot blockeras destruktiva kommandon (formatering av diskar, radering av
+systemmappar, avstängning …) innan de körs. `allowDangerousCommands: true` i konfigurationen stänger av spärren.
+
+**Länkkoll:** innan ett nedladdningskommando (`Invoke-WebRequest`, `curl`, `wget` …) körs kontrolleras
+att URL:en svarar – annars avbryts det med ett tydligt fel i stället för att ladda ner skräp.
+
+## Webbläge
+
+`chill web` startar en lokal server (`http://127.0.0.1:4646`) med chattgränssnitt i webbläsaren. Webbläsargrafiken har fysiska knappar (GUI) för kommandon: Plan, Sessions, Lärdomar, Auto, Safe, Check och Avsluta.
+Ange annan port med `chill web --port 5000`. Allt går fortfarande mot din lokala Ollama.
+
+## Sessioner och träningsdata
+
+Varje körning sparas automatiskt i `~\.chill\sessions` – lista med `chill sessions` och fortsätt med
+`chill --resume <id> "nästa steg"` (eller `/sessions` + `/resume <id>` i det interaktiva läget).
+
+Lyckade körningar loggas även som exempel i `~\.chill\training\runs.jsonl` – råmaterial för att
+senare finjustera din egen modell på ditt eget arbete. Stäng av med `"saveTrainingData": false`.
+
+## Träna din egen modell
+
+Chill AI sparar automatiskt träningsdata från lyckade körningar och **finjusterar sig själv** när
+datasetet är stort nog: efter en avslutad körning startar träningen i bakgrunden (låst så bara en
+körs åt gången). Tröskeln är `trainingMinSamples` (standard 100) och kan stängas av med
+`"autoTrain": false`.
+
+```powershell
+chill training          # exportera dataset + visa status
+chill training --auto   # starta träningen nu om det är dags
+```
+
+Fullständig guide (miljö, träning, import till Ollama): **`training\README.md`**.
+
+## Modeller
+
+Chill AI använder två lokala modeller via Ollama:
+
+| Roll | Standardmodell | Gör vad |
+| --- | --- | --- |
+| `planner` | `chill-ai:thinker` | Tänker, delar upp uppgiften i steg |
+| `coder` | `chill-ai:thinker` | Skriver kod, använder verktyg, verifierar |
+
+14B-kodaren finns kvar som `chill-ai:coder` – välj den med `chill --coder chill-ai:coder "…"`.
+
+`chill-ai`-modellerna är dina egna Ollama-modeller med Chill AI-identitet, byggda på
+`qwen3.5:9b` (thinker) och `qwen2.5-coder:14b` (coder). Modelfilarna ligger i
+`I:\ChillAI\models` – ändra personan där och kör sedan
+`ollama create chill-ai:thinker -f models\Modelfile.thinker` (samma för coder).
+
+Byt i `C:\Users\Genc\.chill\config.json` eller med flaggor: `--planner <namn> --coder <namn>`.
+Saknas en modell: `ollama pull <namn>`.
+
+## Konfiguration (`~/.chill/config.json`)
+
+- `ollama.base` – adress till Ollama-servern
+- `models.planner` / `models.coder` – modellnamn
+- `autopilot` – `true` = kör utan att fråga
+- `maxSteps`, `subAgentMaxSteps`, `maxParallelSubAgents`, `maxContinuations`
+- `commandTimeoutMs`, `maxOutputChars`, `modelTimeoutMs`
+- `webPort`, `saveSessions`, `saveTrainingData`, `allowDangerousCommands`
+- `autoTrain`, `trainingMinSamples`, `autoLearn`, `maxLessonsInPrompt`
+- `online.enabled`, `online.baseURL`, `online.apiKeyEnv`, `online.model`
+
+Egen configfil för ett projekt? Sätt miljövariabeln `CHILL_CONFIG` till en JSON-fil.
+
+## Interaktivt läge
+
+```
+/plan <uppgift>   visa plan
+/sessions         lista sparade sessioner
+/resume <id>      fortsätt en tidigare session
+/auto  /safe      slå på/av autopilot
+/check            kontrollera modeller
+/exit             avsluta
+```
+
+## Uppdatera programmet
+
+Programmet ligger i `I:\ChillAI` – redigera där, `chill`-kommandot pekar dit.
+Test: `node I:\ChillAI\test\smoke.mjs`.
+
+Allt körs lokalt på din maskin. Ingenting skickas till molnet.

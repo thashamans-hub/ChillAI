@@ -1,0 +1,8 @@
+# Krävs för finjustering (pip install -r training\requirements.txt)
+# Rekommenderad Python: 3.13 (vissa paket saknar hjul för 3.15 än).
+torch>=2.4
+transformers>=4.45
+datasets>=3.0
+peft>=0.13
+accelerate>=1.0
+bitsandbytes>=0.44

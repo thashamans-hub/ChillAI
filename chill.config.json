@@ -1,0 +1,33 @@
+{
+  "name": "Chill AI",
+  "ollama": {
+    "base": "http://127.0.0.1:11434"
+  },
+  "models": {
+    "planner": "chill-ai:thinker",
+    "coder": "chill-ai:thinker"
+  },
+  "online": {
+    "enabled": false,
+    "baseURL": "https://openrouter.ai/api/v1",
+    "apiKeyEnv": "OPENROUTER_API_KEY",
+    "apiKeys": [],
+    "model": ""
+  },
+  "autopilot": true,
+  "maxSteps": 25,
+  "maxContinuations": 2,
+  "subAgentMaxSteps": 8,
+  "maxParallelSubAgents": 4,
+  "commandTimeoutMs": 120000,
+  "maxOutputChars": 6000,
+  "modelTimeoutMs": 900000,
+  "webPort": 4646,
+  "saveSessions": true,
+  "saveTrainingData": true,
+  "allowDangerousCommands": false,
+  "autoTrain": true,
+  "trainingMinSamples": 100,
+  "autoLearn": true,
+  "maxLessonsInPrompt": 30
+}
