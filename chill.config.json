@@ -22,6 +22,8 @@
   "autoSubagents": true,
   "maxSkillChars": 8000,
   "disabledSkills": [],
+  "onlineFallback": true,
+  "onlineFallbackModels": [],
   "oversight": true,
   "maxOversightRounds": 1,
   "commandTimeoutMs": 120000,
