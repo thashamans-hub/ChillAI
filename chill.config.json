@@ -15,7 +15,7 @@
     "model": ""
   },
   "autopilot": true,
-  "maxSteps": 25,
+  "maxSteps": 0,
   "maxContinuations": 2,
   "subAgentMaxSteps": 8,
   "maxParallelSubAgents": 4,

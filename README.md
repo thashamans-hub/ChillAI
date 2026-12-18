@@ -264,7 +264,7 @@ Saknas en modell: `ollama pull <namn>`.
 - `models.planner` / `models.coder` / `models.thinker` / `models.overseer` – modellnamn
 - `oversight`, `maxOversightRounds` – översittarens granskning av plan och slutresultat
 - `autopilot` – `true` = kör utan att fråga
-- `maxSteps`, `subAgentMaxSteps`, `maxParallelSubAgents`, `maxContinuations`
+- `maxSteps` (0 = obegränsat), `subAgentMaxSteps`, `maxParallelSubAgents`, `maxContinuations`
 - `commandTimeoutMs`, `maxOutputChars`, `modelTimeoutMs`
 - `webPort`, `saveSessions`, `saveTrainingData`, `allowDangerousCommands`
 - `autoTrain`, `trainingMinSamples`, `autoLearn`, `maxLessonsInPrompt`
