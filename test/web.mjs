@@ -9,6 +9,7 @@ const workdir = await fs.mkdtemp(path.join(os.tmpdir(), "chill-web-test-"));
 const configFile = path.join(workdir, "config.json");
 await fs.writeFile(configFile, JSON.stringify({ models: { planner: "m1", coder: "m2" }, maxSteps: 5 }, null, 2));
 process.env.CHILL_CONFIG = configFile;
+process.env.CHILL_CHECKPOINT_DIR = path.join(os.tmpdir(), "chill-web-checkpoints-" + Date.now());
 await fs.writeFile(path.join(workdir, "hello.txt"), "hej fran filen");
 
 const config = {
@@ -91,6 +92,25 @@ try {
   const sec = await post("/api/security", {});
   assert.ok("text" in sec || "error" in sec);
 
+  // Checkpoints: lista och ångra via API.
+  const { createCheckpoint } = await import("../lib/checkpoints.mjs");
+  const cp = await createCheckpoint({ cwd: workdir, label: "webbtest" });
+  await fs.writeFile(path.join(workdir, "hello.txt"), "andrad");
+  await fs.writeFile(path.join(workdir, "ny.txt"), "ny");
+  const cpList = JSON.parse((await get("/api/checkpoints")).text);
+  assert.ok(cpList.checkpoints.some((c) => c.id === cp.id));
+  const undone = await post("/api/checkpoint/undo", { id: cp.id });
+  assert.equal(undone.ok, true);
+  assert.equal(await fs.readFile(path.join(workdir, "hello.txt"), "utf8"), "hej fran filen");
+  await assert.rejects(fs.stat(path.join(workdir, "ny.txt")));
+  const noCp = await post("/api/checkpoint/undo", {});
+  assert.match(noCp.error, /checkpoint/i);
+
+  // Online-fallback-inställningen ska gå att spara.
+  await post("/api/config", { onlineFallback: false });
+  assert.equal(JSON.parse((await get("/api/config")).text).onlineFallback, false);
+  await post("/api/config", { onlineFallback: true });
+
   // Fjärrläge med token (CHILL_WEB_TOKEN).
   process.env.CHILL_WEB_TOKEN = "test-token";
   const tokenServer = startWeb({ config, cwd: workdir, port: 0 });
@@ -111,6 +131,7 @@ try {
 
   console.log("OK – webb-API: sida, manifest, sw, ikon, modeller, online, config (läs/skriv), toggle");
   console.log("OK – sessions, lärdomar, filvisning med katalogspärr, träningsstatus");
+  console.log("OK – checkpoint: lista och ångra via API");
   console.log("OK – token-skyddat fjärrläge (401 utan token, cookie släpper igenom)");
 } finally {
   server.close();

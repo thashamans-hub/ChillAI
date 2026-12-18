@@ -1,0 +1,54 @@
+// Test: checkpoints och ångra (både git-repo och vanlig mapp).
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createCheckpoint, listCheckpoints, undoCheckpoint } from "../lib/checkpoints.mjs";
+
+const base = await fs.mkdtemp(path.join(os.tmpdir(), "chill-cp-"));
+process.env.CHILL_CHECKPOINT_DIR = path.join(base, "checkpoints");
+
+// --- git-läge ---
+const repo = path.join(base, "repo");
+await fs.mkdir(repo);
+const git = (...args) => execFileSync("git", args, { cwd: repo, stdio: "pipe" }).toString();
+git("init", "-q");
+git("config", "user.email", "test@localhost");
+git("config", "user.name", "test");
+await fs.writeFile(path.join(repo, "a.txt"), "fore\n");
+git("add", "a.txt");
+git("commit", "-qm", "init");
+await fs.writeFile(path.join(repo, "notes.txt"), "original anteckning\n");
+
+const cp1 = await createCheckpoint({ cwd: repo, label: "test" });
+assert.equal(cp1.mode, "git");
+// Ändringar efter checkpoint: modifierad spårad fil + ny fil + ändrad otrackad fil.
+await fs.writeFile(path.join(repo, "a.txt"), "efter\n");
+await fs.writeFile(path.join(repo, "new.txt"), "ny\n");
+await fs.writeFile(path.join(repo, "notes.txt"), "ändrad\n");
+
+const undo1 = await undoCheckpoint(cp1.id);
+assert.equal((await fs.readFile(path.join(repo, "a.txt"), "utf8")).trim(), "fore");
+assert.equal((await fs.readFile(path.join(repo, "notes.txt"), "utf8")).trim(), "original anteckning");
+await assert.rejects(fs.stat(path.join(repo, "new.txt")));
+assert.ok(undo1.report.length);
+
+// --- kopia-läge (ingen git) ---
+const plain = path.join(base, "plain");
+await fs.mkdir(plain);
+await fs.writeFile(path.join(plain, "x.txt"), "gammal\n");
+const cp2 = await createCheckpoint({ cwd: plain, label: "plain" });
+assert.equal(cp2.mode, "copy");
+await fs.writeFile(path.join(plain, "x.txt"), "ny text\n");
+await fs.writeFile(path.join(plain, "y.txt"), "skapad\n");
+const list = await listCheckpoints();
+assert.equal(list.length, 1, "ångrad checkpoint tas bort från listan");
+assert.equal(list[0].mode, "copy");
+await undoCheckpoint(cp2.id);
+assert.equal((await fs.readFile(path.join(plain, "x.txt"), "utf8")).trim(), "gammal");
+await assert.rejects(fs.stat(path.join(plain, "y.txt")));
+
+console.log("OK – checkpoint + ångra (git och kopia)");
+delete process.env.CHECKPOINT_DIR;
+delete process.env.CHILL_CHECKPOINT_DIR;
