@@ -250,6 +250,12 @@ Online, Inställningar, Träning, Scan, Filer, Skills, MCP, Subagenter, Kö, Ån
 Ny chatt** och **Avsluta** – plus en kommandopalett (`Ctrl+K`), tema-väljare (weed/retro/ljust)
 och tangenterna `Esc` (stopp) och `Ctrl+Enter` (kör).
 
+Gränssnittet har fått ett visuellt lyft: glasmorfik-toppfält med aktiv temamarkering, en
+välkomstskärm med klickbara förslagschips när chatten är tom, kortliknande chattrader med
+färgkodade kanter per radtyp, kompakt modellpanel, scrollbar kommandostrip, rundad skrivyta
+med grön kör-knapp och animerad modal/kommandopalett. Alla tre teman (weed, retro, ljust)
+delar samma layout men med egna färger och former.
+
 - **Online-modeller:** öppna 🔑 Online, välj leverantör (OpenRouter, Gemini, Groq …), klistra in
   API-nyckeln och hämta modeller. Gratis-modeller markeras. Nycklarna sparas bara lokalt i
   `~/.chill/online-keys.json` – aldrig i projektet. **Auto-fallback till lokal** gör att en

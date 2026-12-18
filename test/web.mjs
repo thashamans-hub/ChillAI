@@ -45,6 +45,9 @@ try {
   // Den inbäddade klient-JS:en måste gå att tolka (fångar trasiga escapes i mallen).
   const script = page.text.match(/<script>([\s\S]*)<\/script>/)?.[1] || "";
   assert.doesNotThrow(() => new Function(script), "PAGE-js ska vara giltig JavaScript");
+  assert.match(page.text, /id="welcome"/, "startsidan med välkomsthälsning ska finnas");
+  assert.match(page.text, /class="chip"/, "förslagschips ska finnas");
+  assert.match(page.text, /\.line\b/, "chattstilsättning ska finnas");
 
   const manifest = JSON.parse((await get("/manifest.webmanifest")).text);
   assert.equal(manifest.name, "Chill AI");
