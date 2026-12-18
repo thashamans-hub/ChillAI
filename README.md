@@ -245,6 +245,11 @@ Chill AI använder två lokala modeller via Ollama:
 
 14B-kodaren finns kvar som `chill-ai:coder` – välj den med `chill --coder chill-ai:coder "…"`.
 
+Flera roller (valfritt): `models.thinker` är tänkaren som svarar agenten när den behöver ett beslut,
+och `models.overseer` är översittaren som granskar planen innan byggaren startar och slutresultatet
+efter körningen (`"oversight": true`, max extra rundor med `maxOversightRounds`). Alla roller kan väljas
+i webb-UI:t under Inställningar.
+
 `chill-ai`-modellerna är dina egna Ollama-modeller med Chill AI-identitet, byggda på
 `qwen3.5:9b` (thinker) och `qwen2.5-coder:14b` (coder). Modelfilarna ligger i
 `I:\ChillAI\models` – ändra personan där och kör sedan
@@ -256,7 +261,8 @@ Saknas en modell: `ollama pull <namn>`.
 ## Konfiguration (`~/.chill/config.json`)
 
 - `ollama.base` – adress till Ollama-servern
-- `models.planner` / `models.coder` – modellnamn
+- `models.planner` / `models.coder` / `models.thinker` / `models.overseer` – modellnamn
+- `oversight`, `maxOversightRounds` – översittarens granskning av plan och slutresultat
 - `autopilot` – `true` = kör utan att fråga
 - `maxSteps`, `subAgentMaxSteps`, `maxParallelSubAgents`, `maxContinuations`
 - `commandTimeoutMs`, `maxOutputChars`, `modelTimeoutMs`

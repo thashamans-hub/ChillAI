@@ -73,6 +73,8 @@ const server = http.createServer((req, res) => {
     } else if (sys.startsWith("You are Chill AI's thinker")) {
       thinkerCalls++;
       content = "Använd a.txt och b.txt och fortsätt.";
+    } else if (sys.startsWith("You are Chill AI's overseer")) {
+      content = JSON.stringify({ verdict: "ok", steps: ["Skapa a.txt och b.txt parallellt", "Verifiera"], notes: "planen ar bra", score: 100, issues: [], followUp: "" });
     } else if (sys.startsWith("You are Chill AI's sub-agent")) {
       const all = JSON.stringify(payload.messages);
       const key = all.includes("a.txt") ? "a" : "b";
@@ -109,6 +111,7 @@ const config = {
   saveSessions: false,
   saveTrainingData: false,
   autoLearn: false,
+  oversight: true,
 };
 
 const events = [];
@@ -137,6 +140,7 @@ try {
   assert.equal(subCounters.b, 2);
   assert.equal(thinkerCalls, 2, "frågan + den automatiska rådfrågningen ska gå till tänkaren");
   assert.ok(events.some((e) => e.type === "plan"));
+  assert.ok(events.some((e) => e.type === "overseer"), "oversittaren ska granska planen");
   assert.ok(events.some((e) => e.type === "ask"));
   assert.ok(events.some((e) => e.type === "token"), "tänkarens svar ska streamas");
   assert.ok(events.some((e) => e.type === "ask_answer"));
