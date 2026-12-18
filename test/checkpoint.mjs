@@ -49,6 +49,15 @@ await undoCheckpoint(cp2.id);
 assert.equal((await fs.readFile(path.join(plain, "x.txt"), "utf8")).trim(), "gammal");
 await assert.rejects(fs.stat(path.join(plain, "y.txt")));
 
+// --- för stor mapp i kopia-läge: hoppa över i stället för att kopiera allt ---
+const huge = path.join(base, "huge");
+await fs.mkdir(huge);
+await fs.writeFile(path.join(huge, "stor.bin"), Buffer.alloc(2048, 1));
+process.env.CHILL_CHECKPOINT_MAX_MB = "0.001";
+await assert.rejects(createCheckpoint({ cwd: huge, label: "huge" }), /för stor/);
+delete process.env.CHILL_CHECKPOINT_MAX_MB;
+assert.equal((await listCheckpoints()).length, 0, "överhoppad checkpoint ska inte lämna skräp");
+
 console.log("OK – checkpoint + ångra (git och kopia)");
 delete process.env.CHECKPOINT_DIR;
 delete process.env.CHILL_CHECKPOINT_DIR;

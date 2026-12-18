@@ -17,16 +17,28 @@ const online = http.createServer((req, res) => {
     res.end(JSON.stringify({ error: { message: "free-models-per-day" } }));
   });
 });
+const localModelsRequested = [];
 const local = http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/api/tags") {
     res.setHeader("content-type", "application/json");
-    res.end(JSON.stringify({ models: [{ name: "local-mock:latest", size: 1 }] }));
+    // Stora hf.co-modellen ligger först – den ska inte väljas när mindre lokala modeller finns.
+    res.end(
+      JSON.stringify({
+        models: [
+          { name: "hf.co/huge/Abliterated-27B-GGUF:Q4_K_M", size: 1 },
+          { name: "chill-ai:thinker", size: 1 },
+          { name: "chill-ai:coder", size: 1 },
+          { name: "qwen3.5:9b", size: 1 },
+        ],
+      })
+    );
     return;
   }
   let body = "";
   req.on("data", (d) => (body += d));
   req.on("end", () => {
     const payload = JSON.parse(body || "{}");
+    localModelsRequested.push(payload.model);
     const sys = String(payload.messages?.[0]?.content || "");
     let content;
     if (sys.includes("planner")) content = JSON.stringify({ steps: ["skriv filen"] });
@@ -47,7 +59,13 @@ try {
     config: {
       online: { enabled: true, baseURL: `http://127.0.0.1:${online.address().port}/v1`, apiKey: "k", model: "free/model:free" },
       ollama: { base: `http://127.0.0.1:${local.address().port}` },
-      models: { planner: "qwen3.5:9b", coder: "qwen2.5-coder:14b" },
+      // Rollvalen är online-modeller – reserven ska ändå välja lokala standardmodeller.
+      models: {
+        planner: "online:openrouter:~recursive/flint-latest:free",
+        coder: "online:openrouter:~recursive/flint-latest:free",
+        thinker: "online:openrouter:~recursive/flint-latest:free",
+        overseer: "online:openrouter:~recursive/flint-latest:free",
+      },
       onlineFallback: true,
       maxSteps: 6,
       saveSessions: false,
@@ -63,6 +81,9 @@ try {
   assert.equal(await fs.readFile(path.join(workdir, "lokalt.txt"), "utf8"), "fallback");
   assert.equal(result.summary, "Klar lokalt.");
   assert.ok(events.some((e) => e.type === "fallback" && /Lokal|fallback|lokal/i.test(e.message || "")), "ska visa fallback-händelse");
+  assert.ok(localModelsRequested.length > 0, "lokala modellen ska ha anropats");
+  assert.ok(localModelsRequested.every((m) => !/^hf\.co\//i.test(m)), "stora hf.co-modellen ska inte väljas: " + localModelsRequested.join(", "));
+  assert.ok(localModelsRequested.some((m) => /^chill-ai:/.test(m)), "chill-ai-modell ska väljas: " + localModelsRequested.join(", "));
   const quota = JSON.parse(await fs.readFile(process.env.CHILL_QUOTA_FILE, "utf8"));
   assert.ok(quota.providers.online?.byStatus?.["429"] >= 1, "429 ska bokföras i kvoten");
   assert.ok(quota.providers.ollama?.requests >= 1, "lokala anrop ska bokföras");

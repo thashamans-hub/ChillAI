@@ -219,6 +219,10 @@ git-repo med `git` (spårade ändringar via HEAD + kopior av redan ändrade/otra
 som en kopia av mappen. Klicka **↩ Ångra** (eller ↩ Checkpoints i kommandopaletten) för att
 rulla tillbaka filerna till senaste punkten. De 20 senaste sparas under `~/.chill/checkpoints`
 (ändra med `CHILL_CHECKPOINT_DIR`). API: `GET /api/checkpoints`, `POST /api/checkpoint/undo`.
+Kopia-läget hoppar över enorma mappar (över `CHILL_CHECKPOINT_MAX_MB`, standard 200 MB, eller
+`CHILL_CHECKPOINT_MAX_FILES`, standard 4000 filer) med en varning i stället för att kopiera
+gigabytevis – gör projektet till ett git-repo för snabba git-checkpoints. Äldre punkter rensas
+när de tillsammans överstiger `CHILL_CHECKPOINT_TOTAL_MB` (standard 800 MB).
 
 ## MCP (Model Context Protocol)
 
@@ -250,7 +254,9 @@ Online, Inställningar, Träning, Scan, Filer, Skills, MCP, Subagenter, Kö, Ån
   API-nyckeln och hämta modeller. Gratis-modeller markeras. Nycklarna sparas bara lokalt i
   `~/.chill/online-keys.json` – aldrig i projektet. **Auto-fallback till lokal** gör att en
   körning som möter 429/kvot eller serverfel automatiskt fortsätter på en lokal modell; kvoten
-  bokförs i `~/.chill/quota.json` och visas i Online-panelen.
+  bokförs i `~/.chill/quota.json` och visas i Online-panelen. Den lokala reserven väljer i första
+  hand dina konfigurerade lokala modeller (t.ex. `chill-ai:thinker`/`chill-ai:coder`), inte stora
+  `hf.co`-modeller, även om rollvalen i config pekar på online-modeller.
 - **Subagent-träd:** 🌳 Subagenter visar alla subagenter live med status och verktyg; klicka på
   en rad för att läsa dess transcript. Trädet sparas i sessionen.
 - **Körningskö och scheman:** 📋 Kö lägger uppgifter i en kö som körs i bakgrunden (ett åt
