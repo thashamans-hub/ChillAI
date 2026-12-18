@@ -1,0 +1,108 @@
+// Test för webb-API:t: startar webbservern på en slumpad port och kollar endpoints.
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { startWeb } from "../lib/web.mjs";
+
+const workdir = await fs.mkdtemp(path.join(os.tmpdir(), "chill-web-test-"));
+const configFile = path.join(workdir, "config.json");
+await fs.writeFile(configFile, JSON.stringify({ models: { planner: "m1", coder: "m2" }, maxSteps: 5 }, null, 2));
+process.env.CHILL_CONFIG = configFile;
+await fs.writeFile(path.join(workdir, "hello.txt"), "hej fran filen");
+
+const config = {
+  ollama: { base: "http://127.0.0.1:1" },
+  models: { planner: "m1", coder: "m2" },
+  maxSteps: 5,
+  autopilot: true,
+  trainingMinSamples: 100,
+};
+
+const server = startWeb({ config, cwd: workdir, port: 0 });
+await new Promise((resolve) => server.once("listening", resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const get = async (p) => {
+  const r = await fetch(base + p);
+  const text = await r.text();
+  return { status: r.status, text };
+};
+const post = async (p, body) => {
+  const r = await fetch(base + p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  return await r.json();
+};
+
+try {
+  const page = await get("/");
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Chill AI/);
+  assert.match(page.text, /Made By GaGGo/);
+
+  const manifest = JSON.parse((await get("/manifest.webmanifest")).text);
+  assert.equal(manifest.name, "Chill AI");
+  assert.match((await get("/sw.js")).text, /addEventListener/);
+  assert.match((await get("/icon.svg")).text, /<svg/);
+
+  const models = JSON.parse((await get("/api/models")).text);
+  assert.ok(Array.isArray(models.models));
+
+  const online = JSON.parse((await get("/api/online")).text);
+  assert.ok(online.providers.length >= 10, "alla leverantörer ska listas");
+  assert.ok(online.providers.every((p) => !("key" in p) && !("apiKey" in p)), "nycklar får aldrig skickas ut");
+
+  const cfg = JSON.parse((await get("/api/config")).text);
+  assert.equal(cfg.maxSteps, 5);
+
+  assert.deepEqual(await post("/api/config", { maxSteps: 7, autopilot: false }), { ok: true });
+  const cfg2 = JSON.parse((await get("/api/config")).text);
+  assert.equal(cfg2.maxSteps, 7);
+  assert.equal(cfg2.autopilot, false);
+  const saved = JSON.parse(await fs.readFile(configFile, "utf8"));
+  assert.equal(saved.maxSteps, 7, "inställningen ska sparas till configfilen");
+
+  const toggled = await post("/api/toggle", { key: "autopilot", value: true });
+  assert.equal(toggled.autopilot, true);
+
+  const sessions = JSON.parse((await get("/api/sessions")).text);
+  assert.ok(Array.isArray(sessions.sessions));
+  const missing = JSON.parse((await get("/api/session?id=finns-inte")).text);
+  assert.equal(missing.ok, false);
+
+  const lessons = JSON.parse((await get("/api/lessons")).text);
+  assert.ok(Array.isArray(lessons.lessons));
+
+  const file = JSON.parse((await get("/api/file?path=hello.txt")).text);
+  assert.equal(file.content, "hej fran filen");
+  const outside = JSON.parse((await get("/api/file?path=../../secret.txt")).text);
+  assert.match(outside.error, /utanfor/);
+
+  const training = JSON.parse((await get("/api/training")).text);
+  assert.equal(typeof training.sessions, "number");
+  assert.equal(training.minSamples, 100);
+
+  // Fjärrläge med token (CHILL_WEB_TOKEN).
+  process.env.CHILL_WEB_TOKEN = "test-token";
+  const tokenServer = startWeb({ config, cwd: workdir, port: 0 });
+  await new Promise((resolve) => tokenServer.once("listening", resolve));
+  const tBase = `http://127.0.0.1:${tokenServer.address().port}`;
+  try {
+    assert.equal((await fetch(tBase + "/")).status, 401, "utan token ska det nekas");
+    const allowed = await fetch(tBase + "/?token=test-token");
+    assert.equal(allowed.status, 200);
+    const cookie = allowed.headers.get("set-cookie");
+    assert.match(cookie, /chill_token=/);
+    const withCookie = await fetch(tBase + "/api/config", { headers: { cookie: cookie.split(";")[0] } });
+    assert.equal(withCookie.status, 200, "cookie ska släppa igenom API:t");
+  } finally {
+    tokenServer.close();
+    delete process.env.CHILL_WEB_TOKEN;
+  }
+
+  console.log("OK – webb-API: sida, manifest, sw, ikon, modeller, online, config (läs/skriv), toggle");
+  console.log("OK – sessions, lärdomar, filvisning med katalogspärr, träningsstatus");
+  console.log("OK – token-skyddat fjärrläge (401 utan token, cookie släpper igenom)");
+} finally {
+  server.close();
+  await fs.rm(workdir, { recursive: true, force: true });
+}

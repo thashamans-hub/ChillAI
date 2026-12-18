@@ -191,8 +191,26 @@ att URL:en svarar – annars avbryts det med ett tydligt fel i stället för att
 
 ## Webbläge
 
-`chill web` startar en lokal server (`http://127.0.0.1:4646`) med chattgränssnitt i webbläsaren. Webbläsargrafiken har fysiska knappar (GUI) för kommandon: Plan, Sessions, Lärdomar, Auto, Safe, Check och Avsluta.
-Ange annan port med `chill web --port 5000`. Allt går fortfarande mot din lokala Ollama.
+`chill web` startar en lokal server (`http://127.0.0.1:4646`) med chattgränssnitt i webbläsaren.
+Ange annan port med `chill web --port 5000`.
+
+Gränssnittet har knappar för alla funktioner: **Plan, Sessions, Lärdomar, Auto, Safe, Check,
+Online, Inställningar, Träning, Scan, Filer, Ny chatt** och **Avsluta** – plus en
+kommandopalett (`Ctrl+K`), tema-väljare (weed/retro/ljust) och tangenterna `Esc` (stopp) och
+`Ctrl+Enter` (kör).
+
+- **Online-modeller:** öppna 🔑 Online, välj leverantör (OpenRouter, Gemini, Groq …), klistra in
+  API-nyckeln och hämta modeller. Gratis-modeller markeras. Nycklarna sparas bara lokalt i
+  `~/.chill/online-keys.json` – aldrig i projektet.
+- **Sessions:** klicka på en session för att visa den eller återuppta arbetet.
+- **Inställningar:** ändra modeller, max steg, autopilot och träning direkt i webbläsaren
+  (sparas till `~/.chill/config.json`).
+- **Fjärrläge (valfritt):** `CHILL_WEB_HOST=0.0.0.0` gör servern nåbar från andra enheter och
+  `CHILL_WEB_TOKEN=hemlig` kräver `?token=hemlig` i URL:en. Utan token binds bara 127.0.0.1.
+
+Allt går fortfarande mot din lokala Ollama (eller vald online-leverantör).
+
+Testerna för webb-API:t körs med `node test/web.mjs`.
 
 ## Sessioner och träningsdata
 
