@@ -19,6 +19,7 @@
   "maxContinuations": 2,
   "subAgentMaxSteps": 8,
   "maxParallelSubAgents": 4,
+  "autoSubagents": true,
   "oversight": true,
   "maxOversightRounds": 1,
   "commandTimeoutMs": 120000,

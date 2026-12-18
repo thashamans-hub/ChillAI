@@ -148,6 +148,7 @@ och egna verktygssteg, och lämnar tillbaka en sammanfattning till huvudagenten.
 
 - `maxParallelSubAgents` (standard 4) – hur många som körs samtidigt
 - `subAgentMaxSteps` (standard 8) – max steg per sub-agent
+- `autoSubagents` (standard true) – påminner modellen att använda subagenter när planen har flera steg
 
 Sub-agenter kan inte starta nya sub-agenter (inget oändligt djup).
 
