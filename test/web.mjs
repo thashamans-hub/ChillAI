@@ -92,6 +92,10 @@ try {
   const sec = await post("/api/security", {});
   assert.ok("text" in sec || "error" in sec);
 
+  // MCP-endpoint (inga servrar konfigurerade i testet).
+  const mcp = JSON.parse((await get("/api/mcp")).text);
+  assert.ok(Array.isArray(mcp.servers));
+
   // Checkpoints: lista och ångra via API.
   const { createCheckpoint } = await import("../lib/checkpoints.mjs");
   const cp = await createCheckpoint({ cwd: workdir, label: "webbtest" });
