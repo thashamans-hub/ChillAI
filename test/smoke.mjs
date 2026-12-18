@@ -150,6 +150,9 @@ try {
   assert.ok(events.some((e) => e.type === "token"), "tänkarens svar ska streamas");
   assert.ok(events.some((e) => e.type === "ask_answer"));
   assert.equal(events.filter((e) => e.type === "subagent_result").length, 2);
+assert.equal(events.filter((e) => e.type === "subagent_start").length, 2, "varje subagent ska annonsera start");
+assert.equal(events.filter((e) => e.type === "subagent_done" && e.ok).length, 2, "varje subagent ska bli klar");
+assert.ok(events.filter((e) => e.type === "subagent_start").every((e) => e.subId && e.parentId), "subagent-trädet ska ha id och förälder");
   assert.ok(events.some((e) => e.type === "tool_result" && e.ok === false));
   assert.ok(events.some((e) => e.type === "image"), "bilden ska ha skickats till modellen");
   assert.equal(imagesSeen, true, "mocken ska ha tagit emot bilddata");

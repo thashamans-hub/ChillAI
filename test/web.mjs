@@ -39,6 +39,9 @@ try {
   assert.equal(page.status, 200);
   assert.match(page.text, /Chill AI/);
   assert.match(page.text, /Made By GaGGo/);
+  // Den inbäddade klient-JS:en måste gå att tolka (fångar trasiga escapes i mallen).
+  const script = page.text.match(/<script>([\s\S]*)<\/script>/)?.[1] || "";
+  assert.doesNotThrow(() => new Function(script), "PAGE-js ska vara giltig JavaScript");
 
   const manifest = JSON.parse((await get("/manifest.webmanifest")).text);
   assert.equal(manifest.name, "Chill AI");
