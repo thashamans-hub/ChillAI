@@ -23,6 +23,7 @@ const executorReplies = [
 let executorCall = 0;
 let thinkerCalls = 0;
 let imagesSeen = false;
+let skillsSeen = false;
 const subCounters = { a: 0, b: 0 };
 
 const server = http.createServer((req, res) => {
@@ -52,6 +53,7 @@ const server = http.createServer((req, res) => {
     const payload = JSON.parse(body || "{}");
     const sys = payload.messages?.[0]?.content || "";
     if (payload.messages?.some((m) => Array.isArray(m.images) && m.images.length)) imagesSeen = true;
+    if (payload.messages?.some((m) => String(m.content).includes("SKILL: test-skill"))) skillsSeen = true;
 
     // Tänkaren streamas: svara som NDJSON-rader.
     if (payload.stream) {
@@ -100,6 +102,9 @@ await fs.writeFile(
   path.join(workdir, "pixel.png"),
   Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64")
 );
+// Projektets skills ska laddas in i agentens kontext.
+await fs.mkdir(path.join(workdir, ".chill", "skills"), { recursive: true });
+await fs.writeFile(path.join(workdir, ".chill", "skills", "test-skill.md"), "Always mention the skill when answering.");
 const config = {
   ollama: { base: `http://127.0.0.1:${port}` },
   models: { planner: "mock-thinker", coder: "mock-coder" },
@@ -148,6 +153,7 @@ try {
   assert.ok(events.some((e) => e.type === "tool_result" && e.ok === false));
   assert.ok(events.some((e) => e.type === "image"), "bilden ska ha skickats till modellen");
   assert.equal(imagesSeen, true, "mocken ska ha tagit emot bilddata");
+  assert.equal(skillsSeen, true, "skills ska ha laddats in i kontexten");
 
   // --- Direkta verktygstester ---
   const patch = "@@ -1 +1,2 @@\n-Hej från Chill AI\n+Hej från Chill AI\n+Rad 2";
@@ -196,6 +202,25 @@ try {
   await executeTool(workdir, "run", { command: "git init -q" }, config);
   const gitOut = await executeTool(workdir, "git", { args: ["status", "--short"] }, config);
   assert.match(gitOut, /exit-kod: 0/);
+
+  // Plugin-verktyg: laddas fran CHILL_TOOLS_DIRS.
+  const pluginDir = path.join(workdir, "plugins-test");
+  await fs.mkdir(pluginDir, { recursive: true });
+  await fs.writeFile(
+    path.join(pluginDir, "echo.mjs"),
+    'export default { name: "echo_plugin", description: "Ekar text", run: async (args) => "plugin: " + args.text };'
+  );
+  process.env.CHILL_TOOLS_DIRS = pluginDir;
+  assert.equal(await executeTool(workdir, "echo_plugin", { text: "hej" }, config), "plugin: hej");
+  delete process.env.CHILL_TOOLS_DIRS;
+
+  // Säkerhetsskanning: fungerar oavsett om trivy finns (annars ett tydligt fel).
+  try {
+    const scan = await executeTool(workdir, "security_scan", {}, config);
+    assert.match(scan, /trivy/);
+  } catch (err) {
+    assert.match(err.message, /trivy/);
+  }
 
   await assert.rejects(() => executeTool(workdir, "run", { command: "format c:" }, config), /Säkerhetsspärren/);
   await assert.rejects(

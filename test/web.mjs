@@ -81,6 +81,16 @@ try {
   assert.equal(typeof training.sessions, "number");
   assert.equal(training.minSamples, 100);
 
+  // Skills/plugins och säkerhetsskanning.
+  const sk = JSON.parse((await get("/api/skills")).text);
+  assert.ok(Array.isArray(sk.skills));
+  assert.ok(Array.isArray(sk.plugins));
+  assert.deepEqual(await post("/api/skills/toggle", { name: "demo-skill", enabled: false }), { ok: true, enabled: false });
+  const savedSkills = JSON.parse(await fs.readFile(configFile, "utf8"));
+  assert.deepEqual(savedSkills.disabledSkills, ["demo-skill"]);
+  const sec = await post("/api/security", {});
+  assert.ok("text" in sec || "error" in sec);
+
   // Fjärrläge med token (CHILL_WEB_TOKEN).
   process.env.CHILL_WEB_TOKEN = "test-token";
   const tokenServer = startWeb({ config, cwd: workdir, port: 0 });

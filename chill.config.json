@@ -20,6 +20,8 @@
   "subAgentMaxSteps": 8,
   "maxParallelSubAgents": 4,
   "autoSubagents": true,
+  "maxSkillChars": 8000,
+  "disabledSkills": [],
   "oversight": true,
   "maxOversightRounds": 1,
   "commandTimeoutMs": 120000,

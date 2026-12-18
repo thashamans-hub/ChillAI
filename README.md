@@ -190,6 +190,28 @@ systemmappar, avstängning …) innan de körs. `allowDangerousCommands: true` i
 **Länkkoll:** innan ett nedladdningskommando (`Invoke-WebRequest`, `curl`, `wget` …) körs kontrolleras
 att URL:en svarar – annars avbryts det med ett tydligt fel i stället för att ladda ner skräp.
 
+## Skills, egna verktyg och säkerhet
+
+**Skills** – återanvändbara instruktioner som laddas in i agentens kontext: lägg markdown-filer i
+`~/.chill/skills/` (globala) eller `.chill/skills/` i projektet. Slå på/av dem i webb-UI:t
+(🧩 Skills) eller med `disabledSkills` i config.
+
+**Egna verktyg (plugins)** – lägg `.mjs`-filer i `~/.chill/tools/` eller `.chill/tools/`:
+
+```js
+export default {
+  name: "my_tool",
+  description: "Gör något användbart",
+  run: async (args, { cwd, config }) => "resultat: " + args.text,
+};
+```
+
+Verktyget dyker upp i agentens verktygslista automatiskt.
+
+**Säkerhetsskanning** – verktyget `security_scan` (och knappen 🔒 Säkerhet i webb-UI:t) kör
+[trivy](https://trivy.dev) på projektet: sårbarheter, hemligheter och felkonfiguration.
+Windows: `winget install AquaSecurity.Trivy`.
+
 ## Webbläge
 
 `chill web` startar en lokal server (`http://127.0.0.1:4646`) med chattgränssnitt i webbläsaren.
