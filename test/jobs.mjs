@@ -69,6 +69,8 @@ assert.equal(one.summary, "klar: ett");
 assert.ok(one.events.some((e) => e.text.includes("kör ett")));
 assert.equal((await q.get(j2.id)).error, null);
 assert.ok(one.createdAt && one.finishedAt);
+assert.equal(await q.clearFinished(), 2, "avslutade jobb ska kunna rensas");
+assert.equal((await q.list()).length, 0);
 
 // Avbryt köat jobb.
 const q2File = path.join(dir, "jobs2.json");

@@ -116,6 +116,15 @@ try {
   const noCp = await post("/api/checkpoint/undo", {});
   assert.match(noCp.error, /checkpoint/i);
 
+  // Hälsokontroll.
+  const health = JSON.parse((await get("/api/health")).text);
+  assert.equal(health.ok, true);
+  assert.equal(typeof health.uptimeSec, "number");
+  assert.equal(typeof health.jobs?.total, "number");
+
+  // Online-cooldown kan nollställas.
+  assert.equal((await post("/api/online/cooldown/clear", {})).ok, true);
+
   // Körningskö och scheman.
   const enq = await post("/api/jobs/enqueue", { task: "testjobb" });
   assert.equal(enq.ok, true);
@@ -130,6 +139,11 @@ try {
   assert.match(badJob.error, /Uppgift/);
   const jobList = JSON.parse((await get("/api/jobs")).text);
   assert.ok(jobList.jobs.some((j) => j.id === enq.job.id));
+  const cleared = await post("/api/jobs/clear", {});
+  assert.equal(cleared.ok, true);
+  assert.ok(cleared.removed >= 1, "avbrutet jobb ska rensas bort");
+  const afterClear = JSON.parse((await get("/api/jobs")).text).jobs;
+  assert.ok(!afterClear.some((j) => j.id === enq.job.id), "rensat jobb ska vara borta");
 
   assert.equal((await post("/api/schedules", { task: "daglig", when: "08:00" })).ok, true);
   assert.equal((await post("/api/schedules", { task: "varje", when: "30m" })).ok, true);
@@ -138,6 +152,16 @@ try {
   assert.equal(schedules.length, 2);
   const savedSchedules = JSON.parse(await fs.readFile(configFile, "utf8")).schedules;
   assert.equal(savedSchedules.length, 2);
+  // Stäng av och slå på ett schema, samt kör det direkt.
+  assert.deepEqual(await post("/api/schedules/toggle", { id: schedules[0].id, enabled: false }), { ok: true, enabled: false });
+  assert.equal(JSON.parse((await get("/api/schedules")).text).schedules.find((s) => s.id === schedules[0].id).enabled, false);
+  assert.deepEqual(await post("/api/schedules/toggle", { id: schedules[0].id, enabled: true }), { ok: true, enabled: true });
+  assert.match((await post("/api/schedules/toggle", { id: "finns-inte", enabled: true })).error, /schema/);
+  assert.match((await post("/api/schedules/run", { id: "finns-inte" })).error, /schema/);
+  const runNow = await post("/api/schedules/run", { id: schedules[1].id });
+  assert.equal(runNow.ok, true);
+  assert.ok(runNow.job.id, "schemat ska bli ett jobb");
+  await post("/api/jobs/cancel", { id: runNow.job.id });
   assert.equal((await post("/api/schedules/remove", { id: schedules[0].id })).ok, true);
   assert.equal(JSON.parse((await get("/api/schedules")).text).schedules.length, 1);
 

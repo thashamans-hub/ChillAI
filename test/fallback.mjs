@@ -87,6 +87,13 @@ try {
   const quota = JSON.parse(await fs.readFile(process.env.CHILL_QUOTA_FILE, "utf8"));
   assert.ok(quota.providers.online?.byStatus?.["429"] >= 1, "429 ska bokföras i kvoten");
   assert.ok(quota.providers.ollama?.requests >= 1, "lokala anrop ska bokföras");
+  // Dygnskvot (free-models-per-day) ska ge cooldown till nästa UTC-midnatt, inte bara 1 timme.
+  const until = Date.parse(quota.providers.online?.cooldownUntil || "");
+  const now = Date.now();
+  const nextMidnight = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1);
+  assert.ok(until > now, "cooldown ska vara aktiv");
+  assert.ok(until > now + 50 * 1000, "cooldown ska vara minst en minut");
+  assert.ok(until <= nextMidnight + 5 * 60 * 1000, "dygnskvot ska pausa till nästa UTC-midnatt, inte längre");
   console.log("OK – online 429 -> lokal fallback + kvotbokföring");
 } finally {
   online.close();

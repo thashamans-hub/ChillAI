@@ -246,15 +246,17 @@ styr också. Endast stdio-transport stöds i denna version.
 Ange annan port med `chill web --port 5000`.
 
 Gränssnittet har knappar för alla funktioner: **Plan, Sessions, Lärdomar, Auto, Safe, Check,
-Online, Inställningar, Träning, Scan, Filer, Skills, MCP, Subagenter, Kö, Ångra, Ny chatt** och
-**Avsluta** – plus en kommandopalett (`Ctrl+K`), tema-väljare (weed/retro/ljust) och tangenterna
-`Esc` (stopp) och `Ctrl+Enter` (kör).
+Online, Inställningar, Träning, Scan, Filer, Skills, MCP, Subagenter, Kö, Ångra, Checkpoints,
+Ny chatt** och **Avsluta** – plus en kommandopalett (`Ctrl+K`), tema-väljare (weed/retro/ljust)
+och tangenterna `Esc` (stopp) och `Ctrl+Enter` (kör).
 
 - **Online-modeller:** öppna 🔑 Online, välj leverantör (OpenRouter, Gemini, Groq …), klistra in
   API-nyckeln och hämta modeller. Gratis-modeller markeras. Nycklarna sparas bara lokalt i
   `~/.chill/online-keys.json` – aldrig i projektet. **Auto-fallback till lokal** gör att en
   körning som möter 429/kvot eller serverfel automatiskt fortsätter på en lokal modell; kvoten
-  bokförs i `~/.chill/quota.json` och visas i Online-panelen. Den lokala reserven väljer i första
+  bokförs i `~/.chill/quota.json` och visas i Online-panelen. Vid dygnskvot (t.ex. OpenRouter
+  `free-models-per-day`) pausas leverantören till nästa UTC-midnatt och `♻ Nollställ cooldown`
+  rensar pausen direkt. Den lokala reserven väljer i första
   hand dina konfigurerade lokala modeller (t.ex. `chill-ai:thinker`/`chill-ai:coder`), inte stora
   `hf.co`-modeller, även om rollvalen i config pekar på online-modeller.
 - **Subagent-träd:** 🌳 Subagenter visar alla subagenter live med status och verktyg; klicka på
@@ -264,7 +266,14 @@ Online, Inställningar, Träning, Scan, Filer, Skills, MCP, Subagenter, Kö, Ån
   Scheman läggs återkommande uppgifter till med intervall (`30m`, `2h`) eller dagligen (`08:00`);
   sparas i config (`schedules`) och körs även efter omstart. Jobbhistoriken ligger i
   `~/.chill/jobs.json`. API: `/api/jobs`, `/api/jobs/enqueue`, `/api/jobs/cancel`,
-  `/api/jobs/log`, `/api/schedules`, `/api/schedules/remove`.
+  `/api/jobs/clear` (ta bort avslutade jobb), `/api/jobs/log`, `/api/schedules`,
+  `/api/schedules/toggle` (på/av), `/api/schedules/run` (kör nu), `/api/schedules/remove`.
+  Hälsokontroll: `GET /api/health`.
+- **Checkpoints-panelen:** 🕰 Checkpoints listar alla sparade återställningspunkter med tid,
+  etikett, läge och storlek – klicka ↩ Ångra på valfri rad för att rulla tillbaka just den.
+  Checkpointen från en körning är också den som ↩ Ångra-knappen använder.
+- **Alla tester:** `node test/all.mjs` kör hela testsviten (smoke, chunked, fallback, online,
+  checkpoint, mcp, jobs, web) och sammanfattar resultatet.
 - **Sessions:** klicka på en session för att visa den eller återuppta arbetet.
 - **Inställningar:** ändra modeller, max steg, autopilot och träning direkt i webbläsaren
   (sparas till `~/.chill/config.json`).
