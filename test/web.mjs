@@ -9,7 +9,10 @@ const workdir = await fs.mkdtemp(path.join(os.tmpdir(), "chill-web-test-"));
 const configFile = path.join(workdir, "config.json");
 await fs.writeFile(configFile, JSON.stringify({ models: { planner: "m1", coder: "m2" }, maxSteps: 5 }, null, 2));
 process.env.CHILL_CONFIG = configFile;
-process.env.CHILL_CHECKPOINT_DIR = path.join(os.tmpdir(), "chill-web-checkpoints-" + Date.now());
+const cpDir = path.join(os.tmpdir(), "chill-web-checkpoints-" + process.pid + "-" + Date.now());
+process.env.CHILL_CHECKPOINT_DIR = cpDir;
+process.env.CHILL_JOBS_FILE = path.join(os.tmpdir(), "chill-web-jobs-" + Date.now() + ".json");
+process.env.CHILL_SCHEDULES_STATE = path.join(os.tmpdir(), "chill-web-sched-" + Date.now() + ".json");
 await fs.writeFile(path.join(workdir, "hello.txt"), "hej fran filen");
 
 const config = {
@@ -113,6 +116,31 @@ try {
   const noCp = await post("/api/checkpoint/undo", {});
   assert.match(noCp.error, /checkpoint/i);
 
+  // Körningskö och scheman.
+  const enq = await post("/api/jobs/enqueue", { task: "testjobb" });
+  assert.equal(enq.ok, true);
+  assert.ok(enq.job.id);
+  const cancel = await post("/api/jobs/cancel", { id: enq.job.id });
+  assert.equal(cancel.ok, true);
+  assert.ok(["queued", "running", "cancelled", "done", "failed"].includes(cancel.job.status));
+  const jobLog = JSON.parse((await get("/api/jobs/log?id=" + encodeURIComponent(enq.job.id))).text);
+  assert.equal(jobLog.ok, true);
+  assert.ok(Array.isArray(jobLog.job.events));
+  const badJob = await post("/api/jobs/enqueue", { task: "" });
+  assert.match(badJob.error, /Uppgift/);
+  const jobList = JSON.parse((await get("/api/jobs")).text);
+  assert.ok(jobList.jobs.some((j) => j.id === enq.job.id));
+
+  assert.equal((await post("/api/schedules", { task: "daglig", when: "08:00" })).ok, true);
+  assert.equal((await post("/api/schedules", { task: "varje", when: "30m" })).ok, true);
+  assert.match((await post("/api/schedules", { task: "fel", when: "ibland" })).error, /Tid saknas/);
+  const schedules = JSON.parse((await get("/api/schedules")).text).schedules;
+  assert.equal(schedules.length, 2);
+  const savedSchedules = JSON.parse(await fs.readFile(configFile, "utf8")).schedules;
+  assert.equal(savedSchedules.length, 2);
+  assert.equal((await post("/api/schedules/remove", { id: schedules[0].id })).ok, true);
+  assert.equal(JSON.parse((await get("/api/schedules")).text).schedules.length, 1);
+
   // Online-fallback-inställningen ska gå att spara.
   await post("/api/config", { onlineFallback: false });
   assert.equal(JSON.parse((await get("/api/config")).text).onlineFallback, false);
@@ -139,8 +167,19 @@ try {
   console.log("OK – webb-API: sida, manifest, sw, ikon, modeller, online, config (läs/skriv), toggle");
   console.log("OK – sessions, lärdomar, filvisning med katalogspärr, träningsstatus");
   console.log("OK – checkpoint: lista och ångra via API");
+  console.log("OK – körningskö och scheman via API");
   console.log("OK – token-skyddat fjärrläge (401 utan token, cookie släpper igenom)");
 } finally {
   server.close();
-  await fs.rm(workdir, { recursive: true, force: true });
+  await (server.queue?.drain?.().catch(() => {}) || Promise.resolve());
+  for (let i = 0; i < 100; i++) {
+    try {
+      await fs.rm(workdir, { recursive: true, force: true });
+      break;
+    } catch (err) {
+      if (err.code !== "EBUSY" && err.code !== "EPERM" && err.code !== "ENOTEMPTY") throw err;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+  await fs.rm(cpDir, { recursive: true, force: true }).catch(() => {});
 }

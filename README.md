@@ -212,19 +212,53 @@ Verktyget dyker upp i agentens verktygslista automatiskt.
 [trivy](https://trivy.dev) på projektet: sårbarheter, hemligheter och felkonfiguration.
 Windows: `winget install AquaSecurity.Trivy`.
 
+## Checkpoint och ångra
+
+Före varje körning i webb-UI:t (och i kön) tas en **återställningspunkt** automatiskt – i ett
+git-repo med `git` (spårade ändringar via HEAD + kopior av redan ändrade/otrackade filer), annars
+som en kopia av mappen. Klicka **↩ Ångra** (eller ↩ Checkpoints i kommandopaletten) för att
+rulla tillbaka filerna till senaste punkten. De 20 senaste sparas under `~/.chill/checkpoints`
+(ändra med `CHILL_CHECKPOINT_DIR`). API: `GET /api/checkpoints`, `POST /api/checkpoint/undo`.
+
+## MCP (Model Context Protocol)
+
+Externa verktygsservrar över stdio kopplas in via `mcpServers` i `~/.chill/config.json`:
+
+```json
+{
+  "mcpServers": {
+    "filserver": { "command": "npx", "args": ["-y", "@modellcontext/server-filesystem", "C:\\projekt"] }
+  }
+}
+```
+
+Verktygen heter `mcp__<server>__<verktyg>` och syns automatiskt i agentens verktygslista. Slå
+på/av servrar i 🔌 MCP-panelen; `disabledMcpServers` i config eller `CHILL_MCP_SERVERS` (JSON)
+styr också. Endast stdio-transport stöds i denna version.
+
 ## Webbläge
 
 `chill web` startar en lokal server (`http://127.0.0.1:4646`) med chattgränssnitt i webbläsaren.
 Ange annan port med `chill web --port 5000`.
 
 Gränssnittet har knappar för alla funktioner: **Plan, Sessions, Lärdomar, Auto, Safe, Check,
-Online, Inställningar, Träning, Scan, Filer, Ny chatt** och **Avsluta** – plus en
-kommandopalett (`Ctrl+K`), tema-väljare (weed/retro/ljust) och tangenterna `Esc` (stopp) och
-`Ctrl+Enter` (kör).
+Online, Inställningar, Träning, Scan, Filer, Skills, MCP, Subagenter, Kö, Ångra, Ny chatt** och
+**Avsluta** – plus en kommandopalett (`Ctrl+K`), tema-väljare (weed/retro/ljust) och tangenterna
+`Esc` (stopp) och `Ctrl+Enter` (kör).
 
 - **Online-modeller:** öppna 🔑 Online, välj leverantör (OpenRouter, Gemini, Groq …), klistra in
   API-nyckeln och hämta modeller. Gratis-modeller markeras. Nycklarna sparas bara lokalt i
-  `~/.chill/online-keys.json` – aldrig i projektet.
+  `~/.chill/online-keys.json` – aldrig i projektet. **Auto-fallback till lokal** gör att en
+  körning som möter 429/kvot eller serverfel automatiskt fortsätter på en lokal modell; kvoten
+  bokförs i `~/.chill/quota.json` och visas i Online-panelen.
+- **Subagent-träd:** 🌳 Subagenter visar alla subagenter live med status och verktyg; klicka på
+  en rad för att läsa dess transcript. Trädet sparas i sessionen.
+- **Körningskö och scheman:** 📋 Kö lägger uppgifter i en kö som körs i bakgrunden (ett åt
+  gången, `jobConcurrency` styr). Status och logg visas per jobb och kan avbrytas. Under
+  Scheman läggs återkommande uppgifter till med intervall (`30m`, `2h`) eller dagligen (`08:00`);
+  sparas i config (`schedules`) och körs även efter omstart. Jobbhistoriken ligger i
+  `~/.chill/jobs.json`. API: `/api/jobs`, `/api/jobs/enqueue`, `/api/jobs/cancel`,
+  `/api/jobs/log`, `/api/schedules`, `/api/schedules/remove`.
 - **Sessions:** klicka på en session för att visa den eller återuppta arbetet.
 - **Inställningar:** ändra modeller, max steg, autopilot och träning direkt i webbläsaren
   (sparas till `~/.chill/config.json`).
