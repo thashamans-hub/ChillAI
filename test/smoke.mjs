@@ -78,8 +78,9 @@ const server = http.createServer((req, res) => {
     } else if (sys.startsWith("You are Chill AI's overseer")) {
       content = JSON.stringify({ verdict: "ok", steps: ["Skapa a.txt och b.txt parallellt", "Verifiera"], notes: "planen ar bra", score: 100, issues: [], followUp: "" });
     } else if (sys.startsWith("You are Chill AI's sub-agent")) {
-      const all = JSON.stringify(payload.messages);
-      const key = all.includes("a.txt") ? "a" : "b";
+      // Titta på uppgiftstexten (inte verktygslistan, som kan innehålla exempel med a.txt).
+      const taskText = payload.messages.map((m) => String(m.content || "")).find((c) => /Skapa [ab]\.txt/.test(c)) || "";
+      const key = taskText.includes("b.txt") ? "b" : "a";
       subCounters[key]++;
       content = JSON.stringify(
         subCounters[key] === 1

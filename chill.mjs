@@ -14,6 +14,8 @@ import { writeEnvMap } from "./lib/env-map.mjs";
 import { lessonsFile, loadLessons } from "./lib/lessons.mjs";
 import * as ui from "./lib/ui.mjs";
 import { loadSessions, findSession } from "./lib/sessions.mjs";
+import { TOOL_DEFS } from "./lib/tools.mjs";
+import { loadExternalTools, bundledToolsDir, toolDirs } from "./lib/toolbox.mjs";
 
 const APP_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -26,6 +28,7 @@ Användning:
   chill sessions               lista sparade sessioner
   chill training               exportera träningsdata och visa status
   chill lessons                visa vad Chill AI lärt sig av misstag
+  chill plugins                lista alla verktyg och plugins som agenten kan använda
   chill scan                   kartlägg maskinen (diskar, verktyg, modeller)
   chill --resume <id> "..."    fortsätt ett tidigare arbete
   chill --check                kontrollera Ollama och modeller
@@ -276,6 +279,26 @@ async function main() {
           : ui.yellow(`  ⏳ Behöver minst ${minSamples} exempel (har ${stats.samples}).`)
       );
     }
+    return;
+  }
+
+  if (opts.task[0] === "plugins" || opts.task[0] === "tools") {
+    const ext = await loadExternalTools(cwd);
+    const bundled = path.resolve(bundledToolsDir());
+    console.log(ui.bold("  Inbyggda verktyg"));
+    for (const [name, t] of Object.entries(TOOL_DEFS)) {
+      const desc = t.help.includes("–") ? t.help.split("–").slice(1).join("–").trim() : t.help;
+      console.log(`  ${ui.bold(name.padEnd(15))} ${ui.dim(desc.slice(0, 96))}`);
+    }
+    console.log(ui.bold("\n  Plugins"));
+    if (!ext.size) console.log(ui.dim("  Inga plugins hittades."));
+    for (const [name, t] of ext) {
+      const file = t.file ? path.resolve(t.file) : "";
+      const source = file.startsWith(bundled + path.sep) ? "inbyggd" : file.startsWith(path.resolve(cwd) + path.sep) ? "projekt" : "global";
+      console.log(`  ${ui.bold(name.padEnd(15))} ${ui.dim("[" + source + "]")} ${(t.description || "eget verktyg").slice(0, 90)}`);
+    }
+    console.log(ui.dim("\n  Egna plugins: lägg .mjs-filer i ~/.chill/tools eller projektets .chill/tools (se README)."));
+    console.log(ui.dim(`  Genomsökta kataloger: ${toolDirs(cwd).join(", ")}`));
     return;
   }
 

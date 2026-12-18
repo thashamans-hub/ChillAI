@@ -156,21 +156,35 @@ Sub-agenter kan inte starta nya sub-agenter (inget oändligt djup).
 
 | Verktyg | Gör |
 | --- | --- |
-| `list_dir`, `read_file`, `search` | Utforska filer |
+| `list_dir`, `read_file`, `search`, `glob` | Utforska filer (`search` med `regex`/`include`, `glob` med `**` och `{a,b}`) |
 | `write_file`, `edit_file`, `apply_patch` | Skriva och ändra kod (apply_patch tar unified diff) |
+| `copy_path`, `move_path`, `delete_path` | Kopiera, flytta och radera filer/mappar säkert inom arbetskatalogen |
+| `diff_files` | Visa radskillnader mellan två textfiler |
+| `archive` | Packa till zip / packa upp zip |
 | `run` | Köra kommando i PowerShell |
 | `git` | `git { "args": ["status","--short"] }` m.fl. |
-| `web_fetch` | Hämta en webbsida som text |
+| `web_fetch`, `http_request` | Hämta en webbsida som text / anropa HTTP- och JSON-API:er (GET, POST, PUT …) |
+| `web_search` | Sök på webben (DuckDuckGo) och få titlar, länkar och utdrag |
+| `calc` | Räkna ut matematiska uttryck exakt (`(2+3)*sqrt(16)`, `2^10`, `min`, `round` …) |
+| `sysinfo` | Tid, OS, CPU, minne, disk, Node-version och installerade verktyg |
 | `remember` | Spara en anteckning i projektets `CHILL.md` |
-| `open` | Öppna program, filer eller URL:er |
-| `windows`, `focus` | Lista och aktivera fönster |
-| `send_keys`, `click` | Skriva tangenter och klicka på skärmen |
-| `screenshot` | Ta en skärmbild (PNG) |
-| `clipboard` | Läs/skriv urklipp |
-| `file_info` | Metadata om filer (storlek, typ, bilddimensioner) |
+| `open`, `windows`, `focus`, `send_keys`, `click`, `screenshot`, `clipboard` | Styra datorn (öppna program, fönster, tangenttryck, skärmbild, urklipp) |
+| `file_info` | Metadata om filer (storlek, typ, bilddimensioner, valfri `hash`: sha256/sha1/sha512/md5) |
 | `view_image` | Skicka en bild (PNG/JPG) till modellen för analys och bedömning |
 
 Allt är begränsat till arbetskatalogen.
+
+**Inbyggda plugins** (följer med i `plugins/` och laddas automatiskt, egna plugins med samma namn vinner):
+
+| Plugin | Gör |
+| --- | --- |
+| `codec` | Koda/avkoda base64, url, hex samt räkna sha256/md5 (`{ "op": "base64-encode", "text": "..." }`) |
+| `todo` | Att-göra-lista för långa uppgifter i `.chill/todo.json` (set/add/done/undone/remove/list/clear) |
+| `weather` | Väder just nu för en ort via wttr.in (ingen API-nyckel) |
+| `notify` | Skrivbordsavisering när en lång uppgift är klar |
+| `speak` | Läs upp en text högt på datorn (Windows SAPI) |
+
+Kör `chill plugins` för att lista alla inbyggda verktyg och plugins (inbyggda, projektets och globala).
 
 **Datorstyrning:** med `open`, `windows`, `focus`, `send_keys`, `click`, `screenshot` och `clipboard`
 kan Chill AI styra datorn som en vanlig agent – t.ex. *"öppna notepad och skriv en todo-lista"*,
@@ -206,7 +220,9 @@ export default {
 };
 ```
 
-Verktyget dyker upp i agentens verktygslista automatiskt.
+Verktyget dyker upp i agentens verktygslista automatiskt. Inbyggda exempel att utgå ifrån finns i
+`plugins/` (`codec.mjs`, `todo.mjs`, `notify.mjs`, `speak.mjs`, `weather.mjs`). Se hela listan med
+`chill plugins` eller i webb-UI:ts 🧩 Skills-panel.
 
 **Säkerhetsskanning** – verktyget `security_scan` (och knappen 🔒 Säkerhet i webb-UI:t) kör
 [trivy](https://trivy.dev) på projektet: sårbarheter, hemligheter och felkonfiguration.
