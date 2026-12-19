@@ -272,6 +272,11 @@ färgkodade kanter per radtyp, kompakt modellpanel, scrollbar kommandostrip, run
 med grön kör-knapp och animerad modal/kommandopalett. Alla tre teman (weed, retro, ljust)
 delar samma layout men med egna färger och former.
 
+**Agentflöde:** under toppfältet visas en animationsrail för kedjan **Planerare → Tänkare → Byggare →
+Översittare**. När en roll tar över tänds dess nod med glöd, en energikula hoppar mellan noderna och
+en banner med rollens namn (och i weed-temat ett koniskt ljussvep, rök och ett burst av löv/partiklar)
+visas kort. När körningen blir klar vågar alla noder i tur och ordning. Respekterar `prefers-reduced-motion`.
+
 - **Online-modeller:** öppna 🔑 Online, välj leverantör (OpenRouter, Gemini, Groq …), klistra in
   API-nyckeln och hämta modeller. Gratis-modeller markeras. Nycklarna sparas bara lokalt i
   `~/.chill/online-keys.json` – aldrig i projektet. **Auto-fallback till lokal** gör att en

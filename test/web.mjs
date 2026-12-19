@@ -48,6 +48,16 @@ try {
   assert.match(page.text, /id="welcome"/, "startsidan med välkomsthälsning ska finnas");
   assert.match(page.text, /class="chip"/, "förslagschips ska finnas");
   assert.match(page.text, /\.line\b/, "chattstilsättning ska finnas");
+  // Agentflödet: Planerare → Tänkare → Byggare → Översittare med weed-animation.
+  assert.match(page.text, /id="role-rail"/, "agentflödet ska finnas");
+  for (const role of ["planner", "thinker", "coder", "overseer"]) {
+    assert.match(page.text, new RegExp('class="role-node" data-role="' + role + '"'), "rollnod ska finnas: " + role);
+  }
+  assert.match(page.text, /id="role-splash"/, "roll-banner ska finnas");
+  assert.match(page.text, /@keyframes splashCard/, "roll-banneranimation ska finnas");
+  assert.match(page.text, /function setRole\(/, "setRole ska finnas i klient-JS");
+  assert.match(page.text, /case "overseer":\s*setRole\("overseer"\)/, "översittarhändelser ska trigga flödet");
+  assert.match(page.text, /\[data-theme="weed"\] \.role-node\.active/, "weed-temat ska ha egen effekt på aktiv roll");
 
   const manifest = JSON.parse((await get("/manifest.webmanifest")).text);
   assert.equal(manifest.name, "Chill AI");

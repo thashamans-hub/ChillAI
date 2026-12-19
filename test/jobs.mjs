@@ -34,7 +34,8 @@ const schedules = [
 ];
 const now = new Date();
 now.setHours(8, 30, 0, 0);
-const due1 = dueSchedules(schedules, {}).map((s) => s.id);
+// Skicka in now så testet inte beror på vad klockan råkar vara när det körs.
+const due1 = dueSchedules(schedules, {}, now).map((s) => s.id);
 assert.ok(due1.includes("a") && due1.includes("b") && !due1.includes("c"));
 const stateAfter = { a: now.toISOString(), b: now.toISOString() };
 const later = new Date(now.getTime() + 60000);
