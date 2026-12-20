@@ -39,5 +39,16 @@
   "autoTrain": true,
   "trainingMinSamples": 100,
   "autoLearn": true,
-  "maxLessonsInPrompt": 30
+  "maxLessonsInPrompt": 30,
+  "autoSkill": true,
+  "memoryMaxChars": 4000,
+  "gateway": {
+    "enabled": false,
+    "webhookPort": 4790,
+    "telegram": { "token": "", "allowedChats": [] },
+    "discord": { "webhookUrl": "" },
+    "slack": { "webhookUrl": "" },
+    "whatsapp": { "webhookUrl": "" },
+    "signal": { "webhookUrl": "" }
+  }
 }

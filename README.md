@@ -29,6 +29,10 @@ chill "bygg en todo-app i html"   # en uppgift i full autopilot
 chill                            # interaktivt läge
 chill web                        # chatta i webbläsaren (http://127.0.0.1:4646)
 chill sessions                   # lista sparade sessioner
+chill skills                     # lista skills (SKILL.md)
+chill skills install <url>       # installera en skill från en URL
+chill memory                     # visa persistent minne
+chill gateway                    # starta plattforms-gatewayen
 chill --resume <id> "fortsätt"   # fortsätt ett tidigare arbete
 chill --check                    # visa att Ollama och modellerna finns
 chill --plan-only "uppgift"      # visa bara planen
@@ -140,6 +144,21 @@ Se vad den lärt sig med `chill lessons`. Stäng av med `"autoLearn": false`.
 Dessutom blockeras identiska kommandon som redan misslyckats två gånger (med felet skickat
 tillbaka till modellen), så den inte fastnar i en loop.
 
+**Automatisk skill-skrivning:** när en körning först snubblade men sedan lyckades skriver Chill AI
+en återanvändbar skill i `SKILL.md`-format till `~/.chill/skills/<namn>/SKILL.md` – så nästa gång
+går det direkt. Stäng av med `"autoSkill": false`.
+
+## Persistent minne
+
+Chill AI minns mellan sessioner på två nivåer:
+
+- **Globalt minne** – `~/.chill/memory.md`: fakta om dig och datorn (namn, språk, verktyg, vanor).
+- **Projektminne** – `CHILL.md` i projektmappen: beslut, konventioner och sådant som hör till det projektet.
+
+Båda läses in i varje uppgift. Agenten fyller på dem själv med verktyget `remember`
+(`"scope": "global"` eller `"project"`), och du kan redigera filerna för hand när du vill.
+Visa läget med `chill memory`. Storleken per fil styrs med `memoryMaxChars` (standard 4000).
+
 ## Sub-agenter
 
 Stora uppgifter delas upp på ett team: agenten startar flera hjälpagenter **parallellt** med
@@ -151,6 +170,50 @@ och egna verktygssteg, och lämnar tillbaka en sammanfattning till huvudagenten.
 - `autoSubagents` (standard true) – påminner modellen att använda subagenter när planen har flera steg
 
 Sub-agenter kan inte starta nya sub-agenter (inget oändligt djup).
+
+## Webbläsare och webbkontroll
+
+Verktyget `browser` styr en riktig (headless) Chrome/Edge via Chrome DevTools Protocol – ingen
+npm-dependency behövs:
+
+```
+browser { "action": "open", "url": "https://example.com" }   # öppna och läs sidan
+browser { "action": "text" }                                  # läsbar text från sidan
+browser { "action": "click", "selector": "#login" }           # klicka
+browser { "action": "type", "selector": "#q", "text": "chill" } # skriv i fält
+browser { "action": "eval", "script": "document.title" }      # kör JS i sidan
+browser { "action": "screenshot" }                            # spara skärmdump (png)
+browser { "action": "back" } / { "action": "close" }
+```
+
+`web_fetch { "url": "..." }` hämtar en sida och gör om HTML till läsbar text utan att starta
+webbläsaren – snabbast för enkla sidor. Hittas ingen Chrome/Edge kan `CHILL_CHROME` sättas till
+webbläsarens sökväg.
+
+## Gateway – Telegram, Discord, Slack, WhatsApp och Signal
+
+`chill gateway` startar en gateway som tar emot meddelanden och kör dem genom agenten, från alla
+plattformar i samma process:
+
+- **Telegram** – direkt via bot-API:t (lång polling): `gateway.telegram.token` och valfri
+  `allowedChats`-lista (tom = alla).
+- **Discord, Slack, WhatsApp, Signal** – via webhook: `gateway.<plattform>.webhookUrl` används för svaren,
+  och inkommande meddelanden postas till `http://127.0.0.1:4790/hook/<plattform>` (eller din port).
+  Slack Events API verifieras automatiskt (`url_verification`).
+- Skicka JSON som `{ "text": "...", "from": "..." }` till hooken – t.ex. från en Discord-bot, en
+  WhatsApp-brygga eller ett eget skript. Svaret går tillbaka till `replyUrl` (om den finns i
+  payloaden) eller plattformens `webhookUrl`.
+
+```json
+"gateway": {
+  "webhookPort": 4790,
+  "telegram": { "token": "123:ABC", "allowedChats": [] },
+  "discord": { "webhookUrl": "https://discord.com/api/webhooks/..." },
+  "slack": { "webhookUrl": "https://hooks.slack.com/services/..." }
+}
+```
+
+Meddelanden köas och körs en i taget, så en lokal modell inte överbelastas.
 
 ## Verktyg
 
@@ -206,9 +269,12 @@ att URL:en svarar – annars avbryts det med ett tydligt fel i stället för att
 
 ## Skills, egna verktyg och säkerhet
 
-**Skills** – återanvändbara instruktioner som laddas in i agentens kontext: lägg markdown-filer i
-`~/.chill/skills/` (globala) eller `.chill/skills/` i projektet. Slå på/av dem i webb-UI:t
-(🧩 Skills) eller med `disabledSkills` i config.
+**Skills** – återanvändbara instruktioner som laddas in i agentens kontext. Chill AI använder
+[agentskills.io-standarden](https://agentskills.io): en mapp per skill med en `SKILL.md`
+(frontmatter `name`/`description` + markdown). Lägg dem i `~/.chill/skills/` (globala) eller
+`.chill/skills/` i projektet – en enkel `.md`-fil fungerar också. Lista med `chill skills`,
+installera från en URL med `chill skills install <url>`, eller slå på/av dem i webb-UI:t
+(🧩 Skills) / med `disabledSkills` i config.
 
 **Egna verktyg (plugins)** – lägg `.mjs`-filer i `~/.chill/tools/` eller `.chill/tools/`:
 

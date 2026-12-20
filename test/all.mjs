@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const tests = ["smoke.mjs", "chunked.mjs", "fallback.mjs", "online.mjs", "checkpoint.mjs", "mcp.mjs", "jobs.mjs", "tools.mjs", "web.mjs"];
+const tests = ["smoke.mjs", "chunked.mjs", "fallback.mjs", "online.mjs", "checkpoint.mjs", "mcp.mjs", "jobs.mjs", "tools.mjs", "features.mjs", "web.mjs"];
 
 const failed = [];
 const started = Date.now();

@@ -29,6 +29,9 @@ Användning:
   chill training               exportera träningsdata och visa status
   chill lessons                visa vad Chill AI lärt sig av misstag
   chill plugins                lista alla verktyg och plugins som agenten kan använda
+  chill skills [install <url>] lista skills eller installera en SKILL.md från en URL
+  chill memory                 visa persistent minne (globalt + projekt)
+  chill gateway                starta plattforms-gatewayen (Telegram, Discord, Slack, WhatsApp, Signal)
   chill scan                   kartlägg maskinen (diskar, verktyg, modeller)
   chill --resume <id> "..."    fortsätt ett tidigare arbete
   chill --check                kontrollera Ollama och modeller
@@ -151,6 +154,7 @@ function eventsHandler() {
     else if (e.type === "tool_result") ui.toolResult(e.tool, e.ok, e.result);
     else if (e.type === "warn") ui.warn(e.message);
     else if (e.type === "lesson") ui.lesson(e.text);
+    else if (e.type === "skill") ui.lesson(`🧩 Ny skill sparad: ${e.name}`);
     else if (e.type === "image") ui.image(e.path);
     else if (e.type === "done") ui.done(e.summary);
   };
@@ -299,6 +303,63 @@ async function main() {
     }
     console.log(ui.dim("\n  Egna plugins: lägg .mjs-filer i ~/.chill/tools eller projektets .chill/tools (se README)."));
     console.log(ui.dim(`  Genomsökta kataloger: ${toolDirs(cwd).join(", ")}`));
+    return;
+  }
+
+  if (opts.task[0] === "skills") {
+    const { listSkills, installSkillFromUrl, skillDirs } = await import("./lib/skills.mjs");
+    if (opts.task[1] === "install" && opts.task[2]) {
+      try {
+        const r = await installSkillFromUrl(opts.task[2], { cwd });
+        console.log(ui.green(`  ✓ Installerad: ${r.name} → ${r.file}`));
+      } catch (err) {
+        ui.error("Kunde inte installera skillen: " + err.message);
+        process.exitCode = 1;
+      }
+      return;
+    }
+    const list = await listSkills({ cwd });
+    if (!list.length) {
+      console.log(ui.dim(`  Inga skills än – lägg en SKILL.md i ${skillDirs(cwd)[0]} eller kör: chill skills install <url>`));
+    }
+    for (const s of list) {
+      console.log(`  ${ui.bold(s.name.padEnd(26))} ${ui.dim("[" + s.source + "]")} ${(s.description || "").slice(0, 70)}`);
+    }
+    return;
+  }
+
+  if (opts.task[0] === "memory") {
+    const { memoryStats, globalMemoryFile, projectMemoryFile } = await import("./lib/memory.mjs");
+    const rows = await memoryStats(cwd);
+    console.log(ui.bold("  Persistent minne"));
+    for (const r of rows) {
+      console.log(`  ${ui.bold(r.scope.padEnd(8))} ${String(r.lines).padStart(4)} rader  ${r.file}`);
+    }
+    console.log(ui.dim(`  Globalt: ${globalMemoryFile()} · Projekt: ${projectMemoryFile(cwd)} (CHILL.md)`));
+    console.log(ui.dim("  Agenten fyller på via verktyget remember – scope 'global' eller 'project'."));
+    return;
+  }
+
+  if (opts.task[0] === "gateway") {
+    const { startGateway, configuredAdapters, gatewayConfig } = await import("./lib/gateway.mjs");
+    const g = gatewayConfig(config);
+    const adapters = configuredAdapters(g);
+    if (adapters.length <= 1 && !g.telegram.token) {
+      console.log(ui.yellow("  Inga plattformar konfigurerade än."));
+      console.log(ui.dim("  Lägg in t.ex. gateway.telegram.token i ~/.chill/config.json – se README."));
+      return;
+    }
+    const gw = await startGateway({ config, cwd, onLog: (l) => console.log(ui.dim("  " + l)) });
+    console.log(ui.green(`  Gateway kör på ${gw.port ? "http://127.0.0.1:" + gw.port : "(bara telegram)"} – adaptrar: ${gw.adapters.join(", ")}`));
+    console.log(ui.dim("  Ctrl+C avslutar."));
+    await new Promise((resolve) => {
+      const stop = async () => {
+        await gw.stop();
+        resolve();
+      };
+      process.once("SIGINT", stop);
+      process.once("SIGTERM", stop);
+    });
     return;
   }
 
