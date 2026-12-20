@@ -230,7 +230,7 @@ Meddelanden köas och körs en i taget, så en lokal modell inte överbelastas.
 | `web_search` | Sök på webben (DuckDuckGo) och få titlar, länkar och utdrag |
 | `calc` | Räkna ut matematiska uttryck exakt (`(2+3)*sqrt(16)`, `2^10`, `min`, `round` …) |
 | `sysinfo` | Tid, OS, CPU, minne, disk, Node-version och installerade verktyg |
-| `remember` | Spara en anteckning i projektets `CHILL.md` |
+| `remember` | Spara en anteckning i minnet: projektets `CHILL.md` eller globala `~/.chill/memory.md` (`"scope": "global"`) |
 | `open`, `windows`, `focus`, `send_keys`, `click`, `screenshot`, `clipboard` | Styra datorn (öppna program, fönster, tangenttryck, skärmbild, urklipp) |
 | `file_info` | Metadata om filer (storlek, typ, bilddimensioner, valfri `hash`: sha256/sha1/sha512/md5) |
 | `view_image` | Skicka en bild (PNG/JPG) till modellen för analys och bedömning |
@@ -303,8 +303,10 @@ rulla tillbaka filerna till senaste punkten. De 20 senaste sparas under `~/.chil
 (ändra med `CHILL_CHECKPOINT_DIR`). API: `GET /api/checkpoints`, `POST /api/checkpoint/undo`.
 Kopia-läget hoppar över enorma mappar (över `CHILL_CHECKPOINT_MAX_MB`, standard 200 MB, eller
 `CHILL_CHECKPOINT_MAX_FILES`, standard 4000 filer) med en varning i stället för att kopiera
-gigabytevis – gör projektet till ett git-repo för snabba git-checkpoints. Äldre punkter rensas
-när de tillsammans överstiger `CHILL_CHECKPOINT_TOTAL_MB` (standard 800 MB).
+gigabytevis – gör projektet till ett git-repo för snabba git-checkpoints. Stora mappar kan också
+uteslutas helt med `"checkpointExclude": ["data", "*.iso"]` i config (gäller både vid skapandet och
+vid ångra). Äldre punkter rensas när de tillsammans överstiger `CHILL_CHECKPOINT_TOTAL_MB`
+(standard 800 MB).
 
 ## MCP (Model Context Protocol)
 

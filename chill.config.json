@@ -42,6 +42,7 @@
   "maxLessonsInPrompt": 30,
   "autoSkill": true,
   "memoryMaxChars": 4000,
+  "checkpointExclude": [],
   "gateway": {
     "enabled": false,
     "webhookPort": 4790,

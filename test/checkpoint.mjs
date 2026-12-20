@@ -55,8 +55,31 @@ await fs.mkdir(huge);
 await fs.writeFile(path.join(huge, "stor.bin"), Buffer.alloc(2048, 1));
 process.env.CHILL_CHECKPOINT_MAX_MB = "0.001";
 await assert.rejects(createCheckpoint({ cwd: huge, label: "huge" }), /för stor/);
+await assert.rejects(createCheckpoint({ cwd: huge, label: "huge" }), /checkpointExclude/);
+await assert.rejects(createCheckpoint({ cwd: huge, label: "huge" }), /CHILL_CHECKPOINT_MAX_MB/);
 delete process.env.CHILL_CHECKPOINT_MAX_MB;
 assert.equal((await listCheckpoints()).length, 0, "överhoppad checkpoint ska inte lämna skräp");
+
+// --- checkpointExclude: stora mappar kan uteslutas ---
+const proj = path.join(base, "proj");
+await fs.mkdir(path.join(proj, "src"), { recursive: true });
+await fs.mkdir(path.join(proj, "media"));
+await fs.writeFile(path.join(proj, "src", "main.js"), "v1\n");
+await fs.writeFile(path.join(proj, "media", "stor.iso"), Buffer.alloc(4096, 7));
+process.env.CHILL_CHECKPOINT_MAX_MB = "0.002"; // 2 KB – media-mappen ryms inte
+await assert.rejects(createCheckpoint({ cwd: proj, label: "för stor" }), /för stor/);
+const cp3 = await createCheckpoint({ cwd: proj, label: "med undantag", exclude: ["media", "*.iso"] });
+assert.equal(cp3.mode, "copy");
+assert.equal(cp3.fileCount, 1, "bara src/main.js ska ingå");
+const manifest = JSON.parse(await fs.readFile(path.join(base, "checkpoints", cp3.id, "manifest.json"), "utf8"));
+assert.deepEqual(manifest.exclude, ["media", "*.iso"]);
+// Ändra både en inkluderad och en utesluten fil: ångra ska återställa den första men lämna den andra.
+await fs.writeFile(path.join(proj, "src", "main.js"), "v2\n");
+await fs.writeFile(path.join(proj, "media", "stor.iso"), Buffer.alloc(4096, 9));
+await undoCheckpoint(cp3.id);
+assert.equal((await fs.readFile(path.join(proj, "src", "main.js"), "utf8")).trim(), "v1");
+assert.equal((await fs.readFile(path.join(proj, "media", "stor.iso")))[0], 9, "utesluten fil ska inte röras av ångra");
+delete process.env.CHILL_CHECKPOINT_MAX_MB;
 
 console.log("OK – checkpoint + ångra (git och kopia)");
 delete process.env.CHECKPOINT_DIR;
