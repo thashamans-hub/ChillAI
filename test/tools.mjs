@@ -1,5 +1,6 @@
 // Test: nya verktyg (glob, search, diff, filoperationer, arkiv, calc, http, web_search, sysinfo) + inbyggda plugins.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
@@ -180,7 +181,26 @@ try {
   assert.match(await run("todo", { action: "clear" }), /Rensade/);
   assert.match(await run("todo", { action: "list" }), /tom/);
 
-  console.log("OK – nya verktyg: glob, search(regex/include), diff, filoperationer, zip, calc, http_request, web_search, sysinfo, hash");
+  // --- create_shortcut: riktig .lnk, inte en textrad ---
+  if (process.platform === "win32") {
+    await fs.writeFile(path.join(work, "start.bat"), "@echo off\r\necho hej\r\n", "utf8");
+    const sc = await run("create_shortcut", { target: "start.bat", path: "Min app", description: "testgenväg" });
+    assert.match(sc, /Genväg skapad/);
+    assert.match(sc, /Min app\.lnk/);
+    const lnkPath = path.join(work, "Min app.lnk");
+    const st = await fs.stat(lnkPath);
+    assert.ok(st.size > 100, "en riktig .lnk är större än en textrad");
+    const target = execFileSync("powershell.exe", [
+      "-NoProfile",
+      "-Command",
+      `$ws = New-Object -ComObject WScript.Shell; ($ws.CreateShortcut('${lnkPath.replace(/'/g, "''")}')).TargetPath`,
+    ]).toString().trim();
+    assert.equal(path.basename(target).toLowerCase(), "start.bat");
+    await assert.rejects(() => run("create_shortcut", { target: "finns-inte.bat" }), /finns inte/);
+    await assert.rejects(() => run("create_shortcut", { target: "start.bat", path: "..\\utanfor.lnk" }), /utanför/);
+  }
+
+  console.log("OK - nya verktyg: glob, search(regex/include), diff, filoperationer, zip, calc, http_request, web_search, sysinfo, hash");
   console.log("OK – inbyggda plugins: codec, todo, notify, speak, weather");
 } finally {
   srv.close();
