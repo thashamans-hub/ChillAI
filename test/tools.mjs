@@ -181,6 +181,12 @@ try {
   assert.match(await run("todo", { action: "clear" }), /Rensade/);
   assert.match(await run("todo", { action: "list" }), /tom/);
 
+  // --- write_file: tomt innehåll avvisas (ett trasigt modellsvar ska inte skapa tomma filer) ---
+  await assert.rejects(() => run("write_file", { path: "tom.txt" }), /content/);
+  await assert.rejects(() => run("write_file", { path: "tom.txt", content: "" }), /tom fil|allowEmpty/);
+  assert.match(await run("write_file", { path: "tom.txt", content: "", allowEmpty: true }), /Skrev 0 tecken/);
+  assert.equal(await fs.readFile(path.join(work, "tom.txt"), "utf8"), "");
+
   // --- create_shortcut: riktig .lnk, inte en textrad ---
   if (process.platform === "win32") {
     await fs.writeFile(path.join(work, "start.bat"), "@echo off\r\necho hej\r\n", "utf8");
